@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Official Arduino UNO R3 -->
+    <usb-device vendor-id="0x2341" product-id="0x0043" />
+
+    <!-- Arduino UNO R3 (Genuino) -->
+    <usb-device vendor-id="0x2341" product-id="0x0243" />
+
+    <!-- Arduino UNO R2 (older) -->
+    <usb-device vendor-id="0x2341" product-id="0x0001" />
+
+    <!-- CH340/CH341 (common clone) -->
+    <usb-device vendor-id="0x1A86" product-id="0x7523" />
+
+</resources>
