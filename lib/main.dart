@@ -16,6 +16,11 @@ class CarControlApp extends StatefulWidget {
 class _CarControlAppState extends State<CarControlApp> {
   UsbPort? _port;
   String status = "Disconnected";
+  double speed = 68.0;
+  double throttle = 0.0;
+  String gear = "D";
+  int battery = 85;
+  String direction = "FWD";
 
   Future<void> connectToArduino() async {
     setState(() => status = "Searching for devices...");
@@ -50,7 +55,7 @@ class _CarControlAppState extends State<CarControlApp> {
       });
     });
 
-    setState(() => status = "Connected to Arduino");
+    setState(() => status = "Connected");
   }
 
   void sendCommand(String command) {
@@ -58,156 +63,358 @@ class _CarControlAppState extends State<CarControlApp> {
 
     _port!.write(Uint8List.fromList(command.codeUnits));
 
-    setState(() => status = "Sent: $command");
-  }
-
-  Widget _buildControlButton({required Widget child, required VoidCallback? onPressed, Color? color, double size = 72}) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color ?? Colors.brown,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          elevation: 4,
-        ),
-        child: child,
-      ),
-    );
+    // Update direction based on command
+    setState(() {
+      if (command == "F") direction = "FWD";
+      if (command == "B") direction = "REV";
+      if (command == "L") direction = "LEFT";
+      if (command == "R") direction = "RIGHT";
+      if (command == "S") direction = "STOP";
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Arduino Car Controller',
+      title: 'Arduino Remote Controller',
       theme: ThemeData(
-        primarySwatch: Colors.brown,
-        scaffoldBackgroundColor: const Color(0xFFF3E9D2),
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF0A0E1A),
+        primaryColor: const Color(0xFF5B9FFF),
       ),
-      home: SafeArea(
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Arduino Car Controller'),
-            backgroundColor: const Color(0xFF3E2723),
-            centerTitle: true,
-          ),
-          body: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Status panel
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 6)],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+      home: Scaffold(
+        backgroundColor: const Color(0xFF0A0E1A),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                // Header: Connection status and settings
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
                       children: [
-                        Icon(
-                          _port != null ? Icons.usb : Icons.usb_off,
-                          color: _port != null ? Colors.green : Colors.red,
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: _port != null ? Colors.green : Colors.grey,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        Text(status, style: const TextStyle(fontSize: 16)),
+                        const SizedBox(width: 8),
+                        Text(
+                          _port != null ? 'Connected' : 'Not Connected',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                        ),
                       ],
                     ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Connect button
-                  SizedBox(
-                    width: 220,
-                    child: ElevatedButton.icon(
+                    IconButton(
+                      icon: const Icon(Icons.settings, size: 28),
                       onPressed: connectToArduino,
-                      icon: const Icon(Icons.usb),
-                      label: const Text('Connect to Arduino'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6D4C41),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
                     ),
-                  ),
+                  ],
+                ),
 
-                  const SizedBox(height: 24),
+                const SizedBox(height: 24),
 
-                  // Control pad card
-                  Card(
-                    elevation: 6,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
+                // Battery and Direction indicators
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Battery
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151B2E),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Up
-                          _buildControlButton(
-                            child: const Icon(Icons.arrow_upward, color: Colors.white, size: 32),
-                            onPressed: _port != null ? () => sendCommand('F') : null,
-                            color: Colors.green[700],
-                            size: 84,
+                          const Text(
+                            'BATTERY',
+                            style: TextStyle(color: Colors.white54, fontSize: 11),
                           ),
-
-                          const SizedBox(height: 18),
-
-                          // Left, Stop, Right
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _buildControlButton(
-                                child: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
-                                onPressed: _port != null ? () => sendCommand('L') : null,
-                                color: Colors.blue[700],
-                              ),
-                              const SizedBox(width: 18),
-                              _buildControlButton(
-                                child: const Icon(Icons.stop, color: Colors.white, size: 28),
-                                onPressed: _port != null ? () => sendCommand('S') : null,
-                                color: Colors.red[700],
-                              ),
-                              const SizedBox(width: 18),
-                              _buildControlButton(
-                                child: const Icon(Icons.arrow_forward, color: Colors.white, size: 28),
-                                onPressed: _port != null ? () => sendCommand('R') : null,
-                                color: Colors.blue[700],
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 18),
-
-                          // Down
-                          _buildControlButton(
-                            child: const Icon(Icons.arrow_downward, color: Colors.white, size: 32),
-                            onPressed: _port != null ? () => sendCommand('B') : null,
-                            color: Colors.orange[800],
-                            size: 84,
+                          const SizedBox(height: 4),
+                          Text(
+                            '$battery%',
+                            style: const TextStyle(
+                              color: Colors.greenAccent,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 16),
+                    // Direction
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151B2E),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'DIRECTION',
+                            style: TextStyle(color: Colors.white54, fontSize: 11),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            direction,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
 
-                  const SizedBox(height: 18),
+                const Spacer(),
 
-                  const Text(
-                    'Classic control layout — large buttons for quick taps',
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                ],
-              ),
+                // Controls section
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    // Left steering button
+                    GestureDetector(
+                      onTap: _port != null ? () => sendCommand('L') : null,
+                      child: Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF0F1629),
+                          border: Border.all(color: const Color(0xFF1E2842), width: 2),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFF2A3757), width: 2),
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward, color: Color(0xFF5B9FFF), size: 32),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Center joystick/direction control
+                    GestureDetector(
+                      onTap: _port != null ? () => sendCommand('F') : null,
+                      child: Container(
+                        width: 140,
+                        height: 140,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF0F1629),
+                          border: Border.all(color: const Color(0xFF1E2842), width: 3),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFF2A3757), width: 2),
+                              ),
+                            ),
+                            CustomPaint(
+                              size: const Size(70, 70),
+                              painter: TrianglePainter(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Throttle slider
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 80,
+                          height: 300,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F1629),
+                            borderRadius: BorderRadius.circular(40),
+                            border: Border.all(color: const Color(0xFF1E2842), width: 3),
+                          ),
+                          child: Stack(
+                            alignment: Alignment.topCenter,
+                            children: [
+                              Positioned(
+                                top: 20,
+                                child: Text(
+                                  '${throttle.toInt()}%',
+                                  style: const TextStyle(
+                                    color: Color(0xFF5B9FFF),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                child: Container(
+                                  width: 74,
+                                  height: (throttle / 100) * 250,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.bottomCenter,
+                                      end: Alignment.topCenter,
+                                      colors: [Color(0xFF4A9FFF), Color(0xFF6BB5FF)],
+                                    ),
+                                    borderRadius: BorderRadius.circular(37),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '${throttle.toInt()}%',
+                          style: const TextStyle(color: Colors.white54, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                // Bottom controls
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Speed indicator
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151B2E),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'SPEED',
+                            style: TextStyle(color: Colors.white54, fontSize: 11),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            width: 120,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1E2842),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: speed / 100,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF5B9FFF),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${speed.toInt()}%',
+                            style: const TextStyle(
+                              color: Color(0xFF5B9FFF),
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Gear selector
+                    Row(
+                      children: [
+                        _buildGearButton('R', () => setState(() => gear = 'R')),
+                        const SizedBox(width: 8),
+                        _buildGearButton('N', () => setState(() => gear = 'N')),
+                        const SizedBox(width: 8),
+                        _buildGearButton('D', () => setState(() => gear = 'D')),
+                      ],
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 20),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _buildGearButton(String label, VoidCallback onTap) {
+    bool isSelected = gear == label;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF5B9FFF) : const Color(0xFF151B2E),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : Colors.white54,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Custom painter for the triangle
+class TrianglePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF5B9FFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+
+    final path = Path();
+    path.moveTo(size.width * 0.5, size.height * 0.2);
+    path.lineTo(size.width * 0.8, size.height * 0.7);
+    path.lineTo(size.width * 0.2, size.height * 0.7);
+    path.close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }
